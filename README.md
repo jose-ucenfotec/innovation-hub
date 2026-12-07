@@ -248,5 +248,6 @@ El modelo de MongoDB del Avance 2 se diseñó en tablas de SQL Server, para impl
 | 76 | 2026-12-07 | 982b08e | Agregar los scripts SQL de la base y los datos de prueba | Base de datos | 14 tablas con PK, FK, CHECK, UNIQUE e índice filtrado; datos de prueba |
 | 77 | 2026-12-07 | 2c9b1d0 | Agregar las entidades del modelo | Entity Framework | Una entidad por tabla con sus navegaciones; IniciativaCompetencias como skip navigation |
 | 78 | 2026-12-07 | 0b5662c | Agregar el DbContext con las relaciones de la base | Entity Framework | Un DbSet por tabla, llaves compuestas, ON DELETE igual al script y fechas leídas en UTC |
+| 79 | 2026-12-07 | b085645 | Conectar el servidor a la base y agregar los catálogos | Catálogos | Cadena en User Secrets, CORS para el cliente y GET /categories, /skills y /roles con Select a DTO |
 
 <!-- FIN TABLA COMMITS -->
