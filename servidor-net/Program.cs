@@ -1,11 +1,15 @@
 // Program.cs · Arranca el servidor. Antes: server.js + app.js + middleware/ del servidor Express.
+using System.Text;
 using System.Text.Encodings.Web;
 using InnovationHubApi.Datos;
 using InnovationHubApi.Dtos;
 using InnovationHubApi.Servicios;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -56,6 +60,8 @@ builder.Services.AddDbContext<InnovationHubContext>(opciones => opciones.UseSqlS
 
 // ── 3. Servicios: ASP.NET Core los crea y los entrega por el constructor ──
 builder.Services.AddScoped<CatalogoServicio>();
+builder.Services.AddScoped<UsuarioServicio>();
+builder.Services.AddScoped<AuthServicio>();
 
 // ── 4. CORS explícito: solo el cliente React (antes: cors({ origin: CLIENT_ORIGIN })) ──
 string origenCliente = builder.Configuration["OrigenCliente"] ?? "http://localhost:5173";
@@ -67,6 +73,47 @@ builder.Services.AddCors(opciones =>
         .AllowAnyMethod()
         .WithExposedHeaders("Location"));
 });
+
+// ── 5. El token (antes: middleware/autenticacion.js) ─────────────────────
+string claveJwt = builder.Configuration["Jwt:Clave"]
+    ?? throw new InvalidOperationException("Falta Jwt:Clave en User Secrets.");
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(opciones =>
+    {
+        opciones.MapInboundClaims = false;            // conservar los nombres "sub", "jti" y "exp"
+        opciones.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(claveJwt)),
+            ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
+            ValidateLifetime = true,                  // rechazar tokens vencidos
+            ClockSkew = TimeSpan.Zero,
+            ValidateIssuer = false,
+            ValidateAudience = false
+        };
+        opciones.Events = new JwtBearerEvents
+        {
+            // Firma y fecha bien: falta revisar que no se haya cerrado y que la cuenta siga activa
+            OnTokenValidated = async contexto =>
+            {
+                AuthServicio auth = contexto.HttpContext.RequestServices.GetRequiredService<AuthServicio>();
+                string? problema = await auth.RevisarTokenAsync(contexto.Principal!.IdToken(), contexto.Principal!.IdUsuario());
+                if (problema != null)
+                {
+                    contexto.Fail(problema);
+                }
+            },
+            // [Authorize] sin token: 401 con el formato del contrato (por defecto sale vacío)
+            OnChallenge = async contexto =>
+            {
+                contexto.HandleResponse();
+                contexto.Response.StatusCode = 401;
+                await contexto.Response.WriteAsJsonAsync(Errores.NoAutenticado());
+            }
+        };
+    });
+builder.Services.AddAuthorization();
 
 WebApplication app = builder.Build();
 
@@ -96,6 +143,46 @@ app.UseStatusCodePages(async contexto =>
 });
 
 app.UseCors("Cliente");
+app.UseAuthentication();
+
+// Como identificar de Express: si llega un encabezado Authorization y el token no sirve, 401,
+// también en las rutas públicas u opcionales (GET /initiatives). Sin encabezado se sigue como visitante.
+app.Use(async (contexto, siguiente) =>
+{
+    string? encabezado = contexto.Request.Headers.Authorization;
+    if (!string.IsNullOrEmpty(encabezado))
+    {
+        string[] partes = encabezado.Split(' ');
+        string? mensaje = null;
+        if (partes.Length != 2 || partes[0] != "Bearer" || partes[1] == "")
+        {
+            mensaje = "El encabezado debe tener la forma \"Authorization: Bearer <token>\".";
+        }
+        else
+        {
+            AuthenticateResult resultado = await contexto.AuthenticateAsync(JwtBearerDefaults.AuthenticationScheme);
+            if (!resultado.Succeeded)
+            {
+                mensaje = resultado.Failure switch
+                {
+                    SecurityTokenExpiredException => "La sesión venció. Iniciá sesión de nuevo.",
+                    { Message: "REVOCADO" } => "La sesión fue cerrada. Iniciá sesión de nuevo.",
+                    { Message: "INACTIVO" } => "La cuenta no existe o está inactiva.",
+                    _ => "El token no es válido."
+                };
+            }
+        }
+        if (mensaje != null)
+        {
+            contexto.Response.StatusCode = 401;
+            await contexto.Response.WriteAsJsonAsync(Errores.NoAutenticado(mensaje));
+            return;
+        }
+    }
+    await siguiente();
+});
+
+app.UseAuthorization();
 app.MapControllers();
 
 // ── 7. Una ruta que no existe: 404 con el formato del contrato (antes: noEncontrado.js) ──
