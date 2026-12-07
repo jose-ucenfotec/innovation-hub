@@ -8,7 +8,7 @@ Para cada ruta está:
 - **cómo se arma la respuesta**;
 - **el JSON** con los datos de prueba (`modelo-datos.md`, «Plan de migración», paso 5).
 
-**Qué JSON es este:** es el que responde hoy el servidor Express, con los mismos nombres de campo, porque se generó con sus propios serializadores (`servidor/src/utils/serializadores.js`). La única diferencia es que los ids son los de SQL Server, **como texto** (`"id": "1"`).
+**Qué JSON es este:** es el que responde hoy el servidor Express, con los mismos nombres de campo, porque se generó con sus propios serializadores (`servidor-js/src/utils/serializadores.js`). La única diferencia es que los ids son los de SQL Server, **como texto** (`"id": "1"`).
 
 **Tres convenciones de ambas rutas:**
 - **Visitante sin sesión.** No hay usuario, así que nadie es dueño ni miembro, y la visibilidad decide el nivel de acceso (RN-20).

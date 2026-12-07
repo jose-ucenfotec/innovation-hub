@@ -23,4 +23,4 @@ Thumbs.db
 
 .env
 cliente/dist/
-servidor/logs/
+servidor-js/logs/

@@ -2,7 +2,7 @@
 
 | Medida | Dónde |
 |---|---|
-| Contraseñas con bcrypt (12 rondas, sal por usuario) | `servidor/src/services/auth.service.js` |
+| Contraseñas con bcrypt (12 rondas, sal por usuario) | `servidor-js/src/services/auth.service.js` |
 | `passwordHash` con `select: false` y serializadores con campos explícitos | `models/User.js`, `utils/serializadores.js` |
 | JWT HS256 con vencimiento de 2 h y `jti` | `auth.service.js` |
 | Logout con lista de revocación e índice TTL | `models/RevokedToken.js`, `middleware/autenticacion.js` |
