@@ -246,5 +246,6 @@ El modelo de MongoDB del Avance 2 se diseñó en tablas de SQL Server, para impl
 | 74 | 2026-12-07 | c1f98c3 | Renombrar el servidor Express a servidor-js | Estructura | La consigna pide servidor-js y servidor-net en el mismo repositorio |
 | 75 | 2026-12-07 | ecd5ae0 | Crear el proyecto servidor-net con su configuración | servidor-net | ASP.NET Core 10 con EF Core SqlServer y JwtBearer, puerto 5080 y User Secrets |
 | 76 | 2026-12-07 | 982b08e | Agregar los scripts SQL de la base y los datos de prueba | Base de datos | 14 tablas con PK, FK, CHECK, UNIQUE e índice filtrado; datos de prueba |
+| 77 | 2026-12-07 | 2c9b1d0 | Agregar las entidades del modelo | Entity Framework | Una entidad por tabla con sus navegaciones; IniciativaCompetencias como skip navigation |
 
 <!-- FIN TABLA COMMITS -->
