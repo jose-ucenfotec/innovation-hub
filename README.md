@@ -244,5 +244,6 @@ El modelo de MongoDB del Avance 2 se diseñó en tablas de SQL Server, para impl
 | 72 | 2026-11-08 | aefe0d4 | Actualizar el README | Documentación | README del Avance 2 completo |
 | 73 | 2026-11-22 | 9bb5ec5 | Diseñar el modelo relacional con diagrama en mermaid, tablas y plan de migración | Modelo de datos en docs | Diagrama ER en Mermaid, 14 tablas con llaves y reglas, plan de migración en 6 pasos con datos de prueba. Ajustes en Readme |
 | 74 | 2026-12-07 | c1f98c3 | Renombrar el servidor Express a servidor-js | Estructura | La consigna pide servidor-js y servidor-net en el mismo repositorio |
+| 75 | 2026-12-07 | ecd5ae0 | Crear el proyecto servidor-net con su configuración | servidor-net | ASP.NET Core 10 con EF Core SqlServer y JwtBearer, puerto 5080 y User Secrets |
 
 <!-- FIN TABLA COMMITS -->
