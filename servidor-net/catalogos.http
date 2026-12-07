@@ -1,0 +1,13 @@
+# catalogos.http · Pruebas de los catálogos (extensión REST Client de VS Code)
+# Con dotnet run en servidor-net. Son rutas públicas: no necesitan token.
+
+@api = http://localhost:5080/api
+
+### 1. Categorías  →  200, 8 categorías ordenadas por nombre
+GET {{api}}/categories
+
+### 2. Competencias  →  200, 8 competencias
+GET {{api}}/skills
+
+### 3. Roles  →  200, 8 roles
+GET {{api}}/roles
