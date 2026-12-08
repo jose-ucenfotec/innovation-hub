@@ -250,5 +250,6 @@ El modelo de MongoDB del Avance 2 se diseñó en tablas de SQL Server, para impl
 | 78 | 2026-12-07 | 0b5662c | Agregar el DbContext con las relaciones de la base | Entity Framework | Un DbSet por tabla, llaves compuestas, ON DELETE igual al script y fechas leídas en UTC |
 | 79 | 2026-12-07 | b085645 | Conectar el servidor a la base y agregar los catálogos | Catálogos | Cadena en User Secrets, CORS para el cliente y GET /categories, /skills y /roles con Select a DTO |
 | 80 | 2026-12-07 | 12ca2c4 | Agregar el formato de error del contrato y el JSON igual a Express | servidor-net | Errores con code, message y details; JSON inválido 400, ruta inexistente 404 y 500 sin trazas |
+| 81 | 2026-12-07 | e1a792b | Agregar registro, login, logout y /auth/me con JWT | Autenticación | PasswordHasher, token con sub y jti, revocación en TokensRevocados y 401 con el formato del contrato |
 
 <!-- FIN TABLA COMMITS -->
