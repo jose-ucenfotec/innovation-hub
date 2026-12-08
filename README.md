@@ -253,5 +253,6 @@ El modelo de MongoDB del Avance 2 se diseñó en tablas de SQL Server, para impl
 | 81 | 2026-12-07 | e1a792b | Agregar registro, login, logout y /auth/me con JWT | Autenticación | PasswordHasher, token con sub y jti, revocación en TokensRevocados y 401 con el formato del contrato |
 | 82 | 2026-12-08 | 98e9dd8 | Agregar el resultado de los servicios y las reglas de negocio | servidor-net | TipoResultado traducido a códigos HTTP; reglas.js en C# (visibilidad, integrantes y orden de las reglas) |
 | 83 | 2026-12-08 | 2fb08dd | Agregar el CRUD de iniciativas con visibilidad y propiedad | Iniciativas | Listar con filtros y Skip/Take en la base, detalle por nivel de acceso, crear, modificar, eliminar o archivar y equipo |
+| 84 | 2026-12-08 | c6fe30b | Agregar el CRUD de solicitudes con la decisión en una transacción | Solicitudes | Crear con las reglas en orden, mine, received, modificar, cancelar y aceptar o rechazar (RN-10 a RN-15) |
 
 <!-- FIN TABLA COMMITS -->
