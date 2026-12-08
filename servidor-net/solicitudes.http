@@ -1,0 +1,137 @@
+# solicitudes.http · El CRUD de solicitudes de participación (categoría B) · extensión REST Client
+# Con la base recién creada (00, 01 y 02). Envíe en orden.
+
+@api = http://localhost:5080/api
+
+### 0a. Token de Rafael (solicitante)
+# @name raf
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "rafael.montero@ucenfotec.ac.cr", "password": "Prueba123!" }
+
+### 0b. Token de Leonardo (dueño de la 1, recibe la solicitud 3 de Rafael)
+# @name leo
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "leonardo.brenes@ucenfotec.ac.cr", "password": "Prueba123!" }
+
+### 0c. Token de Donatello (dueño de la 6)
+# @name don
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "donatello.quiros@ucenfotec.ac.cr", "password": "Prueba123!" }
+
+###
+@raf = {{raf.response.body.token}}
+@leo = {{leo.response.body.token}}
+@don = {{don.response.body.token}}
+
+### 1. Mis solicitudes (Rafael)  →  200 página con 3 solicitudes
+GET {{api}}/requests/mine
+Authorization: Bearer {{raf}}
+
+### 2. Recibidas (Leonardo), solo pendientes  →  200 con la solicitud 3
+GET {{api}}/requests/received?status=pending
+Authorization: Bearer {{leo}}
+
+### 3. Solicitar en la propia (Donatello en la 6)  →  409 SELF_REQUEST (RN-10)
+POST {{api}}/initiatives/6/requests
+Authorization: Bearer {{don}}
+Content-Type: application/json
+
+{ "message": "Quiero coordinar los sprints del equipo.", "offeredSkillId": "comp-gestion-agil",
+  "roleId": "rol-coordinacion", "availability": "3 h/semana" }
+
+### 4. Segunda pendiente (Rafael en la 1)  →  409 DUPLICATE_PENDING (RN-11)
+POST {{api}}/initiatives/1/requests
+Authorization: Bearer {{raf}}
+Content-Type: application/json
+
+{ "message": "Quiero coordinar los sprints del equipo.", "offeredSkillId": "comp-gestion-agil",
+  "roleId": "rol-coordinacion", "availability": "3 h/semana" }
+
+### 5. Datos inválidos  →  400 con un mensaje por campo
+POST {{api}}/initiatives/6/requests
+Authorization: Bearer {{raf}}
+Content-Type: application/json
+
+{ "message": "Hola", "availability": "mucho" }
+
+### 6. Crear (Rafael en la 6)  →  201 + Location, status pending
+# @name nueva
+POST {{api}}/initiatives/6/requests
+Authorization: Bearer {{raf}}
+Content-Type: application/json
+
+{ "message": "Quiero coordinar los sprints del equipo.", "offeredSkillId": "comp-gestion-agil",
+  "roleId": "rol-coordinacion", "availability": "3 h/semana" }
+
+###
+@nueva = {{nueva.response.body.id}}
+
+### 7. Consultar una ajena (Donatello, la 3 es de la iniciativa 1)  →  403
+GET {{api}}/requests/3
+Authorization: Bearer {{don}}
+
+### 8. Modificar la nueva  →  200
+PUT {{api}}/requests/{{nueva}}
+Authorization: Bearer {{raf}}
+Content-Type: application/json
+
+{ "message": "Puedo coordinar el uso del laboratorio entre cursos.", "offeredSkillId": "comp-gestion-agil",
+  "roleId": "rol-coordinacion", "availability": "4 h/semana" }
+
+### 9. Modificar una rechazada (la 5)  →  409 NOT_PENDING (RN-12)
+PUT {{api}}/requests/5
+Authorization: Bearer {{raf}}
+Content-Type: application/json
+
+{ "message": "Quiero coordinar los sprints del equipo.", "offeredSkillId": "comp-gestion-agil",
+  "roleId": "rol-coordinacion", "availability": "3 h/semana" }
+
+### 10. Cancelar la nueva  →  200 cancelled (RN-13)
+POST {{api}}/requests/{{nueva}}/cancel
+Authorization: Bearer {{raf}}
+
+### 11. Cancelarla otra vez  →  409 NOT_PENDING (RN-13)
+POST {{api}}/requests/{{nueva}}/cancel
+Authorization: Bearer {{raf}}
+
+### 12. Decidir sin ser el dueño  →  403
+POST {{api}}/requests/3/decision
+Authorization: Bearer {{don}}
+Content-Type: application/json
+
+{ "decision": "accepted" }
+
+### 13. Decisión inválida  →  400
+POST {{api}}/requests/3/decision
+Authorization: Bearer {{leo}}
+Content-Type: application/json
+
+{ "decision": "quizas" }
+
+### 14. Aceptar a Rafael en la 1  →  200 accepted; entra al equipo y la 1 queda en forming (RN-14)
+POST {{api}}/requests/3/decision
+Authorization: Bearer {{leo}}
+Content-Type: application/json
+
+{ "decision": "accepted", "comment": "Bienvenido al equipo." }
+
+### 15. Rafael ya está en el equipo: solicitar otra vez  →  409 ALREADY_MEMBER (RN-15)
+POST {{api}}/initiatives/1/requests
+Authorization: Bearer {{raf}}
+Content-Type: application/json
+
+{ "message": "Quiero coordinar los sprints del equipo.", "offeredSkillId": "comp-gestion-agil",
+  "roleId": "rol-coordinacion", "availability": "3 h/semana" }
+
+### 16. Decidir otra vez  →  409 NOT_PENDING
+POST {{api}}/requests/3/decision
+Authorization: Bearer {{leo}}
+Content-Type: application/json
+
+{ "decision": "rejected" }

@@ -63,6 +63,7 @@ builder.Services.AddScoped<CatalogoServicio>();
 builder.Services.AddScoped<UsuarioServicio>();
 builder.Services.AddScoped<AuthServicio>();
 builder.Services.AddScoped<IniciativaServicio>();
+builder.Services.AddScoped<SolicitudServicio>();
 
 // ── 4. CORS explícito: solo el cliente React (antes: cors({ origin: CLIENT_ORIGIN })) ──
 string origenCliente = builder.Configuration["OrigenCliente"] ?? "http://localhost:5173";
