@@ -14,16 +14,20 @@ proyectos con su repositorio de GitHub.
 | Avance | Tecnología | Carpeta |
 |---|---|---|
 | 1 — Prototipo | HTML, Sass + Bootstrap, JavaScript, JSON | `avance1/` |
-| 2 — Cliente-servidor | React (Vite) + Node.js/Express + MongoDB | `cliente/`, `servidor/` |
+| 2 — Cliente-servidor | React (Vite) + Node.js/Express + MongoDB | `cliente/`, `servidor-js/` |
 | 3 — Diseño relacional (Tarea 3) | SQL Server (diseño para EF Core) | `docs/` |
-| Final | React + ASP.NET Core + EF Core | pendiente |
+| 4 — Entrega final | React (sin cambios) + ASP.NET Core + Entity Framework Core + SQL Server | `servidor-net/` |
 
 ## Arquitectura
 
 ```
-cliente/ (React + Vite)  ──HTTP/JSON──▶  servidor/ (Express)  ──Mongoose──▶  MongoDB
-                         ──HTTPS──────▶  API pública de GitHub
+                         ┌─▶  servidor-js/  (Express)       ──Mongoose──────▶  MongoDB      (Avance 2)
+cliente/ (React + Vite) ─┤      HTTP/JSON, el mismo contrato (docs/api-contract.md)
+                         └─▶  servidor-net/ (ASP.NET Core)  ──EF Core──────▶  SQL Server   (entrega final)
+                         ──HTTPS──▶  API pública de GitHub (desde el cliente, como en el Avance 2)
 ```
+
+El cliente elige el servidor solo con `VITE_API_URL`: `http://localhost:3000/api` para Express o `http://localhost:5080/api` para .NET.
 
 El cliente nunca accede a la base de datos. Toda regla de negocio, permiso y validación definitiva
 ocurre en el servidor.
@@ -32,10 +36,11 @@ ocurre en el servidor.
 
 ```
 innovation-hub/
-├── docs/            api-contract.md · seguridad.md · modelo-datos.md · consultas.sql · rutas.md · investigacion-efcore.md
+├── docs/            api-contract.md · seguridad.md · modelo-datos.md · respuestas.md · consultas.sql · rutas.md · investigacion-efcore.md
 ├── avance1/         prototipo del Avance 1 (sin cambios)
 ├── cliente/         src/api · components · context · features · hooks · styles · utils
-├── servidor/        src/config · controllers · db · middleware · models · repositories · routes · seed · services · utils · validators
+├── servidor-js/     Express + MongoDB (Avance 2, se conserva): src/config · controllers · db · middleware · models · repositories · routes · seed · services · utils · validators
+├── servidor-net/    ASP.NET Core + EF Core (entrega final): Program.cs · Controllers · Modelos · Datos · Dtos · Servicios · sql · *.http
 └── pruebas/         colección y entorno de Postman + generador
 ```
 
@@ -45,7 +50,9 @@ innovation-hub/
 - MongoDB: Community Server 8 instalado como servicio (con mongosh) **o** un clúster gratuito de MongoDB Atlas.
 - Git.
 
-## Puesta en marcha
+## Arrancar servidor Express (Avance 2)
+
+Para la entrega final, ver más abajo **«Entrega final: el servidor .NET»**.
 
 ### 1. Base de datos
 
@@ -59,7 +66,7 @@ mongosh "mongodb://127.0.0.1:27017" --eval "db.runCommand({ ping: 1 })"
 Si está detenido: `Start-Service MongoDB` (PowerShell como administrador).
 
 **Con MongoDB Atlas:** crear un usuario de base de datos, agregar tu IP en *Network Access* y copiar
-la cadena de *Connect → Drivers*. En `servidor/.env` va con el nombre de la base antes del `?`:
+la cadena de *Connect → Drivers*. En `servidor-js/.env` va con el nombre de la base antes del `?`:
 
 ```
 MONGODB_URI=mongodb+srv://<usuario>:<contraseña>@<cluster>.mongodb.net/innovation_hub?retryWrites=true&w=majority
@@ -68,12 +75,12 @@ MONGODB_URI=mongodb+srv://<usuario>:<contraseña>@<cluster>.mongodb.net/innovati
 ### 2. Servidor
 
 ```powershell
-cd servidor
+cd servidor-js
 npm install
 Copy-Item .env.example .env
 ```
 
-Editar `servidor/.env`:
+Editar `servidor-js/.env`:
 
 | Variable | Valor |
 |---|---|
@@ -103,7 +110,7 @@ npm run dev                   # http://localhost:5173
 
 ### Usuarios de prueba
 
-Contraseña de todos: `Prueba123!` (definida en `servidor/src/seed/seed.js`).
+Contraseña de todos: `Prueba123!` (definida en `servidor-js/src/seed/seed.js` y en `servidor-net/sql/02-datos.sql`).
 
 | Usuario | Correo | Para probar |
 |---|---|---|
@@ -117,7 +124,7 @@ Contraseña de todos: `Prueba123!` (definida en `servidor/src/seed/seed.js`).
 Con el servidor en marcha:
 
 ```powershell
-cd servidor
+cd servidor-js
 npm run test:api   # recarga el seed y ejecuta la colección con Newman
 ```
 
@@ -131,14 +138,118 @@ Abrir la raíz del repositorio en VS Code → clic derecho sobre `avance1/index.
 **Open with Live Server** → `http://127.0.0.1:5500/avance1/index.html`.
 Para recompilar sus estilos: `npm install` y `npm run css` en la raíz.
 
+## Entrega final: el servidor .NET
+
+El servidor de JavaScript se migró **en parte** a ASP.NET Core con Entity Framework Core sobre SQL Server. El contrato de la API no cambia, y el cliente React del Avance 2 se usa **sin modificar su código**: solo se cambia `VITE_API_URL`.
+
+### Qué se migró
+
+| Parte | Rutas | Reglas de negocio |
+|---|---|---|
+| **Inicio de sesión** | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | RN-01 (correo único) y RN-03. La contraseña se guarda con el hash de `PasswordHasher`. El token es un JWT con `sub` y `jti`, y el logout lo revoca |
+| **CRUD categoría A: Iniciativas** | `GET /initiatives` (filtros, orden y paginación en la base), `GET /initiatives/{id}`, `POST`, `PUT`, `DELETE /initiatives/{id}`, `POST /initiatives/{id}/archive`, y el equipo: `GET /initiatives/{id}/members`, `DELETE /initiatives/{id}/members/{userId}` | RN-02, RN-04 a RN-09, RN-16 y RN-20 (visibilidad: `full`, `summary`, 401 y 404) |
+| **CRUD categoría B: Solicitudes de participación** | `POST /initiatives/{id}/requests`, `GET /requests/mine`, `GET /requests/received`, `GET /requests/{id}`, `PUT /requests/{id}`, `POST /requests/{id}/cancel`, `POST /requests/{id}/decision` | RN-10 a RN-15. Aceptar es una transacción que incorpora al equipo (RN-14). «Eliminar» es cancelar: la solicitud se conserva (RN-13) |
+| **GET que usan esas pantallas** | `GET /categories`, `GET /skills`, `GET /roles` | — |
+
+**Nivel de autorización: completo.**
+- Las rutas protegidas responden **401** sin un token válido.
+- Solo el propietario modifica, elimina, archiva o decide; si no, **403**.
+- Cada usuario ve solo lo que le corresponde según la visibilidad: las privadas ajenas dan **404** y las institucionales sin sesión, **401**.
+
+**No se migró** (reto final): Proyectos (convertir, listar y detalle), Personas (`GET /users`), Perfil (`GET /users/{id}`, `PUT /users/me`) y la integración con GitHub, que sigue en el cliente. Contra el servidor .NET esas pantallas responden 404 `NOT_FOUND`. La tabla `Proyectos` sí existe y tiene datos, porque la iniciativa la necesita para `projectId` y para RN-09 y RN-19.
+
+**Cambios en el cliente:** ninguno. Solo `cliente/.env` apunta al nuevo servidor.
+
+### Requisitos
+
+| | Windows (nativo) | Mac |
+|---|---|---|
+| .NET | SDK 10 | SDK 10 |
+| SQL Server | SQL Server 2022 Express o Developer instalado, o LocalDB | Docker Desktop con `mcr.microsoft.com/mssql/server:2022-latest` |
+| Scripts | VS Code con la extensión *SQL Server (mssql)*, como en los laboratorios, SSMS o `sqlcmd` | VS Code (*SQL Server (mssql)*) o `sqlcmd` en el contenedor |
+| Pruebas | Extensión REST Client de VS Code | La misma |
+
+### 1. Crear la base desde cero
+
+Los scripts están en `servidor-net/sql/` y se ejecutan **en orden**:
+1. `00-borrar.sql` borra la base `InnovationHub` si existe.
+2. `01-crear.sql` crea las 14 tablas, con PK, FK, CHECK, UNIQUE y el índice filtrado.
+3. `02-datos.sql` carga los datos de prueba (contraseña de todos: `Prueba123!`).
+
+**Windows**, desde `servidor-net`, con tu usuario de Windows:
+
+```powershell
+foreach ($f in '00-borrar', '01-crear', '02-datos') { sqlcmd -S localhost\SQLEXPRESS -E -C -f 65001 -i "sql\$f.sql" }
+```
+
+**Mac**: primero se levanta SQL Server en Docker, una sola vez. Las veces siguientes basta con `docker start sqlserver`.
+
+```bash
+docker run -d --name sqlserver --platform linux/amd64 -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=<una contraseña fuerte>' -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+```
+
+Después, desde `servidor-net`:
+
+```bash
+for f in 00-borrar 01-crear 02-datos; do docker cp sql/$f.sql sqlserver:/tmp/; docker exec sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P '<tu contraseña>' -f 65001 -i /tmp/$f.sql; done
+```
+
+El último `SELECT` de `02-datos.sql` debe mostrar **4 · 8 · 8 · 8 · 9 · 7 · 8 · 18 · 17 · 5 · 5 · 1 · 3** filas.
+
+### 2. Configurar los secretos con User Secrets
+
+La cadena de conexión y la clave del token **no están en el repositorio**. Desde `servidor-net`:
+
+```powershell
+# Windows (SQL Server Express con tu usuario de Windows)
+dotnet user-secrets set "ConnectionStrings:InnovationHub" "Server=localhost\SQLEXPRESS;Database=InnovationHub;Trusted_Connection=True;TrustServerCertificate=True"
+```
+
+```bash
+# Mac (Docker)
+dotnet user-secrets set 'ConnectionStrings:InnovationHub' 'Server=localhost,1433;Database=InnovationHub;User Id=sa;Password=<tu contraseña>;TrustServerCertificate=True'
+```
+
+```bash
+# Los dos: la clave del token, de al menos 32 caracteres
+dotnet user-secrets set "Jwt:Clave" "<una clave de al menos 32 caracteres>"
+```
+
+### 3. Ejecutar el servidor .NET
+
+```bash
+cd servidor-net
+dotnet run        # http://localhost:5080/api
+```
+
+Para probar sin el cliente, abre `catalogos.http`, `auth.http`, `iniciativas.http` y `solicitudes.http` con REST Client y envía las peticiones en orden. Antes de repetir las pruebas, vuelve a ejecutar los tres scripts.
+
+### 4. Ejecutar el cliente contra .NET
+
+En `cliente/.env`, cambia solo la dirección:
+
+```
+VITE_API_URL=http://localhost:5080/api
+```
+
+```bash
+cd cliente
+npm run dev       # http://localhost:5173
+```
+
+Si ya estaba corriendo, reinícialo: Vite lee el `.env` solo al arrancar. Para volver a Express, pon `http://localhost:3000/api`.
+
+Más detalle, y una tabla de problemas comunes: [`servidor-net/README.md`](servidor-net/README.md).
+
 ## Documentación
 
 - [Contrato de la API](docs/api-contract.md) — congelado desde la etiqueta `entrega-2`.
 - [Seguridad](docs/seguridad.md) — medidas y autorización por punto de acceso.
+- [Respuestas de la entrega final](docs/respuestas.md) — arquitectura, Entity Framework, DTO, records y la comparación de los dos servidores, con extractos del código.
 
 ### Diseño de la base de datos para la entrega final (Tarea 3)
 
-El modelo de MongoDB del Avance 2 se diseñó en tablas de SQL Server, para implementarlo después con Entity Framework Core. Es un trabajo de diseño: todavía no hay código C# ni base SQL Server en el repositorio. La versión entregada está en la etiqueta `tarea-3`.
+El modelo de MongoDB del Avance 2 se diseñó en tablas de SQL Server (etiqueta `tarea-3`) y quedó implementado en la entrega final en `servidor-net/` (etiqueta `entrega-3`).
 
 | Documento | Qué contiene |
 |---|---|
@@ -254,5 +365,6 @@ El modelo de MongoDB del Avance 2 se diseñó en tablas de SQL Server, para impl
 | 82 | 2026-12-08 | 98e9dd8 | Agregar el resultado de los servicios y las reglas de negocio | servidor-net | TipoResultado traducido a códigos HTTP; reglas.js en C# (visibilidad, integrantes y orden de las reglas) |
 | 83 | 2026-12-08 | 2fb08dd | Agregar el CRUD de iniciativas con visibilidad y propiedad | Iniciativas | Listar con filtros y Skip/Take en la base, detalle por nivel de acceso, crear, modificar, eliminar o archivar y equipo |
 | 84 | 2026-12-08 | c6fe30b | Agregar el CRUD de solicitudes con la decisión en una transacción | Solicitudes | Crear con las reglas en orden, mine, received, modificar, cancelar y aceptar o rechazar (RN-10 a RN-15) |
+| 85 | 2026-12-08 | 7f0d485 | Documentar cómo levantar servidor-net en Windows y en Mac | Documentación | SQL Server nativo o en Docker, scripts, User Secrets y el .env del cliente |
 
 <!-- FIN TABLA COMMITS -->

@@ -1,6 +1,6 @@
 # Innovation Hub · Modelo de datos en SQL Server
 
-Este documento pasa el modelo de MongoDB del Avance 2 a tablas de SQL Server, para implementarlo en la entrega final con Entity Framework Core. Las consultas de ejemplo están en [`consultas.sql`](consultas.sql) y el diseño de dos rutas de lectura en [`rutas.md`](rutas.md).
+Este documento pasa el modelo de MongoDB del Avance 2 a tablas de SQL Server. En la entrega final quedó implementado en `servidor-net/` con Entity Framework Core (ver [Implementación](#implementación-en-la-entrega-final)). Las consultas de ejemplo están en [`consultas.sql`](consultas.sql) y el diseño de dos rutas de lectura en [`rutas.md`](rutas.md).
 
 El modelo de partida, el de MongoDB del Avance 2, está al final, en [Antes: el modelo en MongoDB (Avance 2)](#antes-el-modelo-en-mongodb-avance-2). Ahí se puede comparar cada colección con las tablas que la reemplazan.
 
@@ -21,6 +21,20 @@ El modelo de partida, el de MongoDB del Avance 2, está al final, en [Antes: el 
 - **Los valores de los enumerados quedan en inglés** (`'public'`, `'pending'`, `'idea'`): son los del contrato de la API, que está congelado, y el cliente React envía y recibe esos mismos textos.
 - **Las tablas de dominio usan `INT IDENTITY`.** La API los devuelve como texto (`"id": "1"`), como pide el contrato.
 - **Los catálogos conservan su id de texto** (`'cat-educacion'`, `'comp-cloud'`, `'rol-frontend'`), porque el cliente ya los usa y así no hay que traducirlos.
+
+## Implementación en la entrega final
+
+El diseño de este documento es el que está implementado en `servidor-net/`:
+
+| Parte del diseño | Dónde está | Notas |
+|---|---|---|
+| Las 14 tablas, por niveles, con PK, FK y su `ON DELETE`, `CHECK`, `UNIQUE` y el índice único filtrado de RN-11 | [`servidor-net/sql/01-crear.sql`](../servidor-net/sql/01-crear.sql) | Lleva `SET QUOTED_IDENTIFIER ON`, que exige el índice filtrado, para que funcione igual en SSMS y en `sqlcmd` |
+| Los datos de prueba del Paso 5, con los Id de la tabla de equivalencias del Paso 4 | [`servidor-net/sql/02-datos.sql`](../servidor-net/sql/02-datos.sql) | Usa `SET IDENTITY_INSERT`. `ContrasenaHash` es el hash de `Prueba123!` en el formato de `PasswordHasher`. Termina con el conteo del Paso 6 |
+| Borrar y empezar de cero | [`servidor-net/sql/00-borrar.sql`](../servidor-net/sql/00-borrar.sql) | Orden de ejecución: `00`, `01` y `02` |
+| Una entidad por tabla | `servidor-net/Modelos/` | 13 clases. `IniciativaCompetencias` no tiene clase propia porque solo guarda las dos llaves: EF la maneja con las listas `Iniciativa.Competencias` y `Competencia.Iniciativas` (*skip navigations*). `IniciativaMiembros` y `UsuarioCompetencias` sí tienen clase, porque guardan datos propios (rol y fecha, y nivel) |
+| Las relaciones y qué pasa al borrar | `servidor-net/Datos/InnovationHubContext.cs` | `HasKey` compuestas, `HasOne`/`WithMany` con `OnDelete` igual al script, `UsingEntity("IniciativaCompetencias", …)` y las fechas `DATETIME2` leídas como UTC |
+| Las reglas que la base no puede garantizar sola | `servidor-net/Servicios/Reglas.cs` y los servicios | RN-14 (aceptar) es una transacción `Serializable` en `SolicitudServicio.DecidirAsync` |
+| Las dos rutas de [`rutas.md`](rutas.md) | `IniciativaServicio.ObtenerAsync` y `ListarAsync` | Su JSON es idéntico al de `rutas.md`, comprobado contra la base cargada con `02-datos.sql` |
 
 ## Diagrama
 
@@ -515,7 +529,7 @@ Con los datos de prueba la equivalencia es directa: el último número del Objec
 
 ### Paso 5 · Carga de datos
 
-Son los mismos datos de prueba de la API (`servidor/src/seed/datos/`), ya traducidos con el paso 4, en el orden del paso 3. La contraseña de los cuatro usuarios es `Prueba123!`; en la tabla se guarda solo su hash bcrypt. La columna **«Se lee como»** no existe en la base: solo explica la fila.
+Son los mismos datos de prueba de la API (`servidor-js/src/seed/datos/`), ya traducidos con el paso 4, en el orden del paso 3. La contraseña de los cuatro usuarios es `Prueba123!`; en la tabla se guarda solo su hash bcrypt. La columna **«Se lee como»** no existe en la base: solo explica la fila.
 
 Con estos datos se cubre el mínimo de la consigna: **4 usuarios, 8 competencias, 8 iniciativas con las 4 visibilidades, 5 solicitudes y 1 proyecto**, con todas sus relaciones.
 
