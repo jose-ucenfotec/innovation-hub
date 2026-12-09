@@ -366,5 +366,6 @@ El modelo de MongoDB del Avance 2 se diseñó en tablas de SQL Server (etiqueta 
 | 83 | 2026-12-08 | 2fb08dd | Agregar el CRUD de iniciativas con visibilidad y propiedad | Iniciativas | Listar con filtros y Skip/Take en la base, detalle por nivel de acceso, crear, modificar, eliminar o archivar y equipo |
 | 84 | 2026-12-08 | c6fe30b | Agregar el CRUD de solicitudes con la decisión en una transacción | Solicitudes | Crear con las reglas en orden, mine, received, modificar, cancelar y aceptar o rechazar (RN-10 a RN-15) |
 | 85 | 2026-12-08 | 7f0d485 | Documentar cómo levantar servidor-net en Windows y en Mac | Documentación | SQL Server nativo o en Docker, scripts, User Secrets y el .env del cliente |
+| 86 | 2026-12-09 | 423dfe9 | Agregar el documento de respuestas y documentar la entrega final | Documentación | Las 5 preguntas con extractos del código; README con la base, User Secrets, los dos CRUD y el nivel de autorización |
 
 <!-- FIN TABLA COMMITS -->

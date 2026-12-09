@@ -1,0 +1,83 @@
+# auth.http · Registro, inicio y cierre de sesión (extensión REST Client de VS Code)
+# Con dotnet run en servidor-net y la base recién creada (00, 01 y 02).
+# Envíe las peticiones en orden: la 1 guarda el token que usan las demás.
+
+@api = http://localhost:5080/api
+
+### 1. Login de Rafael  →  200 { token, tokenType: "Bearer", expiresAt, user }
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "rafael.montero@ucenfotec.ac.cr", "password": "Prueba123!" }
+
+###
+@token = {{login.response.body.token}}
+
+### 2. Quién soy  →  200 UserMe (con skills, interests y availability)
+GET {{api}}/auth/me
+Authorization: Bearer {{token}}
+
+### 3. Contraseña incorrecta  →  401 INVALID_CREDENTIALS
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "rafael.montero@ucenfotec.ac.cr", "password": "Incorrecta1" }
+
+### 4. Correo que no existe  →  el mismo 401 (no revela qué correos existen)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "nadie@ucenfotec.ac.cr", "password": "Prueba123!" }
+
+### 5. Login sin datos  →  400 VALIDATION_ERROR con email y password
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{}
+
+### 6. JSON mal escrito  →  400 «El cuerpo de la petición no es JSON válido.»
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email":
+
+### 7. /auth/me sin token  →  401 UNAUTHORIZED «Necesitás iniciar sesión.»
+GET {{api}}/auth/me
+
+### 8. /auth/me con un token alterado  →  401 «El token no es válido.»
+GET {{api}}/auth/me
+Authorization: Bearer esto.no.es-un-jwt
+
+### 9. Registro sin datos  →  400 con un mensaje por campo
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{}
+
+### 10. Registro con un correo que ya existe  →  409 EMAIL_TAKEN
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "firstName": "Otra", "lastName": "Persona", "email": "leonardo.brenes@ucenfotec.ac.cr",
+  "password": "Clave2026x", "confirmPassword": "Clave2026x", "memberType": "student",
+  "career": "Diseño", "acceptTerms": true }
+
+### 11. Registro correcto  →  201 UserMe + Location: /api/users/5
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "firstName": "Sofía", "lastName": "Rojas", "email": "sofia.rojas@ucenfotec.ac.cr",
+  "password": "Clave2026x", "confirmPassword": "Clave2026x", "memberType": "student",
+  "career": "Diseño", "acceptTerms": true }
+
+### 12. Cerrar sesión  →  204
+POST {{api}}/auth/logout
+Authorization: Bearer {{token}}
+
+### 13. El token cerrado ya no sirve  →  401 «La sesión fue cerrada. Iniciá sesión de nuevo.»
+GET {{api}}/auth/me
+Authorization: Bearer {{token}}
+
+### 14. Una ruta que no existe  →  404 NOT_FOUND
+GET {{api}}/no-existe
